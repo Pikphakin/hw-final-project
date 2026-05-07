@@ -14,7 +14,7 @@ module I2C_AV_Config (
 );
 
     //	LUT Data Number
-    parameter LUT_SIZE = 193;
+    parameter LUT_SIZE = 166;
 
 
     /////////////////////	I2C Control Clock	////////////////////////
@@ -134,6 +134,5 @@ begin
     ////////////////////////////////////////////////////////////////////
 
 endmodule
-
 
 

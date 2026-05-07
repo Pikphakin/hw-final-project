@@ -20,11 +20,35 @@ module top (
     output       OV7670_XCLK
 );
 
+    reg [21:0] por_count = 22'd0;
+    reg        por_active = 1'b1;
+    reg        config_reset = 1'b1;
+
+    always @(posedge clk_100MHz) begin
+        if (reset) begin
+            por_count    <= 22'd0;
+            por_active   <= 1'b1;
+            config_reset <= 1'b1;
+        end else if (!por_count[21]) begin
+            por_count    <= por_count + 1'b1;
+            por_active   <= 1'b1;
+            config_reset <= 1'b1;
+        end else if (!por_count[20]) begin
+            por_count    <= por_count + 1'b1;
+            por_active   <= 1'b0;
+            config_reset <= 1'b1;
+        end else begin
+            por_active   <= 1'b0;
+            config_reset <= 1'b0;
+        end
+    end
+
     // Clock generator
     wire clk_50MHz;
     wire clk_25MHz;
     clock_gen clock_gen_inst (
         .clk_100MHz(clk_100MHz),
+        .reset     (reset || por_active),
         .clk_50MHz (clk_50MHz),
         .clk_25MHz (clk_25MHz)
     );
@@ -49,7 +73,7 @@ module top (
 
     // Camera Configuration Hardware Pins
     assign OV7670_PWDN = 1'b0; // Power down: Normal mode
-    assign OV7670_RST  = 1'b1; // Reset: Active low, so keep high
+    assign OV7670_RST  = !por_active && !reset_debounced; // Reset is active low
     assign OV7670_XCLK = clk_25MHz; // Camera needs a system clock
 
     camera_capture capture (
@@ -74,7 +98,7 @@ module top (
 
     I2C_AV_Config IIC (
         .iCLK       (clk_25MHz),
-        .iRST_N     (!reset_debounced),
+        .iRST_N     (!config_reset && !reset_debounced),
         .Config_Done(),
         .I2C_SDAT   (OV7670_SDAT),
         .I2C_SCLK   (OV7670_SCLK),
